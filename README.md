@@ -14,7 +14,6 @@ Montarlo lleva unos 15 minutos, y solo lo hace una persona.
 1. Entra en <https://sheets.new> con la cuenta de Google del AMPA y crea una hoja llamada **Rifa AMPA**.
 2. En el menú, abre **Extensiones → Apps Script**.
 3. Borra lo que aparece y pega todo el contenido de `Code.gs`.
-4. En la línea `const PIN = 'girasol2026';` pon un PIN vuestro. Es el que daréis a las del AMPA.
 5. Guarda con el icono del disquete.
 6. Pulsa **Implementar → Nueva implementación**. En la rueda dentada elige **Aplicación web** y rellena:
    - Ejecutar como: **Yo**
