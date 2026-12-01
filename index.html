@@ -150,8 +150,8 @@ try { me = Object.assign(me, JSON.parse(localStorage.getItem('rifa-girasol') || 
 const saveMe = () => { try { localStorage.setItem('rifa-girasol', JSON.stringify(me)); } catch(e){} };
 
 const $ = s => document.querySelector(s);
-// El 100 se muestra como 00 (terminación del cupón) y va el primero
-const lbl = n => +n === 100 ? '00' : String(n);
+// Números a dos cifras (01, 02…); el 100 se muestra como 00 y va el primero
+const lbl = n => +n === 100 ? '00' : String(+n).padStart(2, '0');
 const ord = n => +n === 100 ? 0 : +n;
 const NUMS = [100].concat(Array.from({length:99}, (_, i) => i + 1));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -197,7 +197,7 @@ function render(keepFocus){
   const sold = Object.keys(tk).length;
   const paid = Object.values(tk).filter(t=>t.paid!==false).length;
   const q = norm(query);
-  const matches = n => { const t=tk[n]; if(!q) return false; return (query.trim()!=='' && (String(n)===query.trim() || lbl(n)===query.trim() || (n===100 && query.trim()==='0'))) || (t && norm(t.name).includes(q)); };
+  const matches = n => { const t=tk[n]; if(!q) return false; return (query.trim()!=='' && (String(n)===query.trim() || lbl(n)===query.trim().padStart(2,'0') || (n===100 && query.trim()==='0'))) || (t && norm(t.name).includes(q)); };
 
   let cells='';
   for(const n of NUMS){
