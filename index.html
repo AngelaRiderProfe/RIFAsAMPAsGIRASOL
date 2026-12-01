@@ -120,6 +120,12 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwSZHX_xN6OO73L3CM9RNKp
 const PRECIO  = 2;
 const RIFAS = [
   {
+    id: 'rifa3',
+    nombre: '🧺 Cesta Brava',
+    titulo: 'Cesta Brava',
+    foto: 'cesta-brava.webp'
+  },
+  {
     id: 'gourmet',
     nombre: '🎄 Cesta Gourmet',
     titulo: 'Cesta Gourmet de Navidad',
@@ -144,6 +150,10 @@ try { me = Object.assign(me, JSON.parse(localStorage.getItem('rifa-girasol') || 
 const saveMe = () => { try { localStorage.setItem('rifa-girasol', JSON.stringify(me)); } catch(e){} };
 
 const $ = s => document.querySelector(s);
+// El 100 se muestra como 00 (terminación del cupón) y va el primero
+const lbl = n => +n === 100 ? '00' : String(n);
+const ord = n => +n === 100 ? 0 : +n;
+const NUMS = [100].concat(Array.from({length:99}, (_, i) => i + 1));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur = n => n.toLocaleString('es-ES',{maximumFractionDigits:2}) + ' €';
 const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -187,16 +197,16 @@ function render(keepFocus){
   const sold = Object.keys(tk).length;
   const paid = Object.values(tk).filter(t=>t.paid!==false).length;
   const q = norm(query);
-  const matches = n => { const t=tk[n]; if(!q) return false; return String(n)===query.trim() || (t && norm(t.name).includes(q)); };
+  const matches = n => { const t=tk[n]; if(!q) return false; return (query.trim()!=='' && (String(n)===query.trim() || lbl(n)===query.trim() || (n===100 && query.trim()==='0'))) || (t && norm(t.name).includes(q)); };
 
   let cells='';
-  for(let n=1;n<=100;n++){
+  for(const n of NUMS){
     const t=tk[n]; const cls=['cell']; if(t) cls.push(t.paid===false?'unpaid':'sold');
     if(q) cls.push(matches(n)?'hit':'dim');
-    cells+=`<button class="${cls.join(' ')}" data-n="${n}" title="${t?esc(t.name):'Libre'}"><span class="n">${n}</span>${t?`<span class="who">${esc(t.name)}</span>`:''}</button>`;
+    cells+=`<button class="${cls.join(' ')}" data-n="${n}" title="${t?esc(t.name):'Libre'}"><span class="n">${lbl(n)}</span>${t?`<span class="who">${esc(t.name)}</span>`:''}</button>`;
   }
-  const rows = Object.entries(tk).sort((a,b)=>a[0]-b[0]).filter(([n])=>!q||matches(+n))
-    .map(([n,t])=>`<tr data-n="${n}"><td class="num">${n}</td><td>${esc(t.name)}${t.note?`<br><small style="color:var(--muted)">${esc(t.note)}</small>`:''}${t.by?`<br><small style="color:var(--muted)">Apuntó: ${esc(t.by)}</small>`:''}</td><td>${t.paid===false?'<span class="pill no">Pendiente</span>':'<span class="pill ok">Pagado</span>'}</td></tr>`).join('');
+  const rows = Object.entries(tk).sort((a,b)=>ord(a[0])-ord(b[0])).filter(([n])=>!q||matches(+n))
+    .map(([n,t])=>`<tr data-n="${n}"><td class="num">${lbl(n)}</td><td>${esc(t.name)}${t.note?`<br><small style="color:var(--muted)">${esc(t.note)}</small>`:''}${t.by?`<br><small style="color:var(--muted)">Apuntó: ${esc(t.by)}</small>`:''}</td><td>${t.paid===false?'<span class="pill no">Pendiente</span>':'<span class="pill ok">Pagado</span>'}</td></tr>`).join('');
 
   const hadFocus = keepFocus && document.activeElement && document.activeElement.id==='q';
   const pos = hadFocus ? document.activeElement.selectionStart : 0;
@@ -210,7 +220,7 @@ function render(keepFocus){
   <div class="layout">
     <section class="card basket">
       <h2>${esc(r.titulo)}</h2>
-      <div class="photo" style="border-style:solid;border-color:var(--line);cursor:default"><img src="${r.foto}" alt="Foto de la ${esc(r.titulo)}"></div>
+      <div class="photo" style="border-style:solid;border-color:var(--line);cursor:default">${r.foto?`<img src="${r.foto}" alt="Foto de la ${esc(r.titulo)}">`:`<div class="ph" style="padding:40px 10px">📷<br>Foto de la cesta<br>próximamente</div>`}</div>
       <div class="stats">
         <div class="stat"><b>${sold}</b><span>vendidos</span></div>
         <div class="stat"><b>${100-sold}</b><span>libres</span></div>
@@ -242,7 +252,7 @@ function render(keepFocus){
 }
 
 function header(){
-  return `<header><img class="logo" alt="AMPA El Girasol" src="logo.webp"><div><h1>Rifa AMPA El Girasol</h1><p><b>${eur(PRECIO)}</b> el número · 2 cestas · 100 números cada una</p></div></header>`;
+  return `<header><img class="logo" alt="AMPA El Girasol" src="logo.webp"><div><h1>Rifa AMPA El Girasol</h1><p><b>${eur(PRECIO)}</b> el número · 100 números por cesta</p></div></header>`;
 }
 
 function renderLogin(){
@@ -269,7 +279,7 @@ function renderLogin(){
 function openTicket(n){
   const r=RIFAS[cur], t=T[r.id][n], d=$('#dlg');
   d.innerHTML=`<form class="dlg">
-    <div style="display:flex;align-items:center"><span class="bignum">${n}</span><div><h3>Número ${n}</h3><div style="color:var(--muted);font-weight:700">${esc(r.nombre)} · ${eur(PRECIO)}</div></div></div>
+    <div style="display:flex;align-items:center"><span class="bignum">${lbl(n)}</span><div><h3>Número ${lbl(n)}</h3><div style="color:var(--muted);font-weight:700">${esc(r.nombre)} · ${eur(PRECIO)}</div></div></div>
     <label for="nm">Nombre de quien lo compra</label>
     <input type="text" id="nm" value="${esc(t?.name||'')}" placeholder="Ej.: María García (5ºB)" autocomplete="off">
     <label for="nt">Nota (teléfono, curso…) — opcional</label>
@@ -286,14 +296,14 @@ function openTicket(n){
   setTimeout(()=>{const i=$('#nm'); i.focus(); i.select();},30);
   $('#cancel').onclick=()=>d.close();
   const prevName = t ? t.name : '';
-  if($('#free')) $('#free').onclick=()=>{ d.close(); send({action:'free', rifa:r.id, n, prevName}, `Número ${n} liberado`); };
+  if($('#free')) $('#free').onclick=()=>{ d.close(); send({action:'free', rifa:r.id, n, prevName}, `Número ${lbl(n)} liberado`); };
   d.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const name=$('#nm').value.trim();
     if(!name){ $('#nm').focus(); toast('Escribe un nombre'); return; }
     const body={action:'set', rifa:r.id, n, prevName, name, note:$('#nt').value.trim(), paid:$('#pd').checked};
     T[r.id][n]={name, note:body.note, paid:body.paid, by:me.by};   // se ve al instante
-    d.close(); send(body, `Nº ${n} → ${name}`);
+    d.close(); send(body, `Nº ${lbl(n)} → ${name}`);
   };
 }
 
@@ -314,7 +324,7 @@ async function refreshNow(){ try{ const d=await apiGet(); if(d.ok) setTickets(d.
 
 function copyList(){
   const r=RIFAS[cur], tk=T[r.id];
-  const lines=Object.entries(tk).sort((a,b)=>a[0]-b[0]).map(([n,t])=>`${n} - ${t.name}${t.note?' ('+t.note+')':''}${t.paid===false?' [PENDIENTE]':''}`);
+  const lines=Object.entries(tk).sort((a,b)=>ord(a[0])-ord(b[0])).map(([n,t])=>`${lbl(n)} - ${t.name}${t.note?' ('+t.note+')':''}${t.paid===false?' [PENDIENTE]':''}`);
   const txt=`${r.nombre} - AMPA El Girasol\nVendidos: ${lines.length}/100\n\n`+(lines.join('\n')||'(sin ventas)');
   navigator.clipboard.writeText(txt).then(()=>toast('Lista copiada'),()=>toast('No se pudo copiar'));
 }
@@ -324,9 +334,9 @@ function draw(){
   const n=1+Math.floor(Math.random()*100), t=tk[n];
   d.innerHTML=`<div class="dlg" style="text-align:center">
     <h3>Sorteo · ${esc(r.nombre)}</h3>
-    <div class="bignum" style="width:96px;height:96px;font-size:44px;margin:14px auto">${n}</div>
+    <div class="bignum" style="width:96px;height:96px;font-size:44px;margin:14px auto">${lbl(n)}</div>
     <p style="font-weight:700;font-size:18px">${t?`🎉 ¡Le toca a <b>${esc(t.name)}</b>!`:'Este número no se vendió.'}</p>
-    <p style="color:var(--muted);font-size:13px">Número al azar entre 1 y 100. Solo orientativo: no se guarda.</p>
+    <p style="color:var(--muted);font-size:13px">Número al azar entre 00 y 99. Solo orientativo: no se guarda.</p>
     <div class="row"><span class="sp"></span><button class="btn" id="again">Otra vez</button><button class="btn pri" id="cancel">Cerrar</button></div></div>`;
   if(!d.open) d.showModal();
   $('#cancel').onclick=()=>d.close(); $('#again').onclick=draw;
